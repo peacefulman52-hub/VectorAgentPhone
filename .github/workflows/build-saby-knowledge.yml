@@ -3,7 +3,7 @@ on:
   push:
     branches: [saby-knowledge-app-3.0]
     paths:
-      - 'saby-mobile/source.tar.xz.part*'
+      - 'saby-mobile/index-v3.1.html.gz.b64.part*'
       - '.github/workflows/build-saby-knowledge.yml'
   workflow_dispatch:
 
@@ -31,7 +31,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.6.0'
-      - name: Restore Android project and build APK
+      - name: Restore app assets and build APK
         shell: bash
         run: |
           set -euo pipefail
@@ -39,17 +39,26 @@ jobs:
           xz -t /tmp/saby-mobile-source.tar.xz
           mkdir -p /tmp/saby-mobile
           tar -xJf /tmp/saby-mobile-source.tar.xz -C /tmp/saby-mobile
-          cd /tmp/saby-mobile/Saby_Пространство_знаний_Android
+          APP="/tmp/saby-mobile/Saby_Пространство_знаний_Android"
+          cat saby-mobile/index-v3.1.html.gz.b64.part* | base64 --decode > /tmp/saby-index-v3.1.html.gz
+          gzip -t /tmp/saby-index-v3.1.html.gz
+          gzip -dc /tmp/saby-index-v3.1.html.gz > "$APP/app/src/main/assets/www/index.html"
+          sed -i "s/versionCode 30/versionCode 31/; s/versionName '3.0.0'/versionName '3.1.0'/" "$APP/app/build.gradle"
+          node -e "const fs=require('fs');const s=fs.readFileSync('$APP/app/src/main/assets/www/index.html','utf8');const m=s.match(/<script>([\\s\\S]*?)<\\/script>/);if(!m)throw new Error('JS script not found');new Function(m[1]);console.log('WebView JavaScript syntax OK')"
+          cd "$APP"
           gradle --no-daemon --stacktrace assembleDebug
           APK="app/build/outputs/apk/debug/app-debug.apk"
           test -s "$APK"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK" | head -n 8
+          BADGING="$("$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$APK")"
+          printf '%s\n' "$BADGING" | head -n 8
+          printf '%s\n' "$BADGING" | grep -q "package: name='ru.saby.knowledge' versionCode='31' versionName='3.1.0'"
+          "$ANDROID_HOME/build-tools/36.0.0/zipalign" -c -v 4 "$APK"
           mkdir -p "$GITHUB_WORKSPACE/output"
-          cp "$APK" "$GITHUB_WORKSPACE/output/SabyKnowledge-3.0.0.apk"
+          cp "$APK" "$GITHUB_WORKSPACE/output/SabyKnowledge-3.1.0.apk"
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
         with:
-          name: SabyKnowledge-Android-3.0.0
-          path: output/SabyKnowledge-3.0.0.apk
+          name: SabyKnowledge-Android-3.1.0
+          path: output/SabyKnowledge-3.1.0.apk
           if-no-files-found: error
           retention-days: 30
