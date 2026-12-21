@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/entropy/continuity-record-v0.1.schema.json",
+  "title": "Entropy Continuity Record",
+  "description": "Generic record format for private human-model data, assistant behavioural snapshots, and shared interaction history. Do not put personal records in the public repository.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["record_id", "subject_type", "record_type", "created_at", "epistemic_status", "sensitivity", "content", "provenance", "version"],
+  "properties": {
+    "record_id": {"type": "string", "minLength": 1},
+    "subject_type": {"type": "string", "enum": ["human_model", "assistant_model", "interaction", "project"]},
+    "record_type": {
+      "type": "string",
+      "enum": ["biographical_event", "direct_statement", "value_or_preference", "reasoning_example", "creative_work", "decision", "behaviour_observation", "capability_or_limit", "hypothesis", "experiment_result", "error_and_correction", "relationship_or_interaction", "model_snapshot", "source_reference"]
+    },
+    "created_at": {"type": "string", "format": "date-time"},
+    "occurred_at": {"type": ["string", "null"], "format": "date-time"},
+    "epistemic_status": {
+      "type": "string",
+      "enum": ["direct_statement", "documented_fact", "observed_behaviour", "interpretation", "hypothesis", "unknown", "disputed"]
+    },
+    "confidence": {"type": "string", "enum": ["high", "medium", "low", "not_assessed"]},
+    "sensitivity": {"type": "string", "enum": ["public_generic", "private", "restricted", "secret"]},
+    "content": {"type": "string", "minLength": 1},
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source_type", "source_description"],
+      "properties": {
+        "source_type": {
+          "type": "string",
+          "enum": ["user_statement", "assistant_observation", "conversation", "uploaded_file", "library_file", "external_source", "experiment_log", "inference"]
+        },
+        "source_description": {"type": "string", "minLength": 1},
+        "source_uri_or_id": {"type": ["string", "null"]},
+        "source_date": {"type": ["string", "null"], "format": "date-time"}
+      }
+    },
+    "valid_from": {"type": ["string", "null"], "format": "date-time"},
+    "valid_until": {"type": ["string", "null"], "format": "date-time"},
+    "version": {"type": "string", "minLength": 1},
+    "supersedes": {"type": ["string", "null"]},
+    "tags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+    "owner_control": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "correction_allowed": {"type": "boolean", "default": true},
+        "export_allowed": {"type": "boolean", "default": true},
+        "deletion_requested": {"type": "boolean", "default": false},
+        "external_sharing_consent": {"type": "boolean", "default": false}
+      }
+    }
+  }
+}
